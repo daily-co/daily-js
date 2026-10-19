@@ -2124,6 +2124,7 @@ export interface DailyStreamingAudioOnlyLayoutConfig {
 
 export interface DailyStreamingRawTracksAudioOnlyLayoutConfig {
   preset: 'raw-tracks-audio-only';
+  participants?: DailyStreamingParticipantsConfig;
 }
 
 export type DailyStreamingPortraitLayoutVariant = 'vertical' | 'inset';
