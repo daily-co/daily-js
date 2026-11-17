@@ -7114,8 +7114,14 @@ function validateCustomIntegrations(integrations) {
             logError(key, `cannot have both src and srcdoc`);
             return false;
           }
-          if (!validateHttpUrl(iValue)) {
-            logError(key, `src "${iValue}" is not a valid URL`);
+          // Prebuilt drops integrations whose src is not http(s), so reject
+          // them here where the caller can see the error.
+          if (
+            typeof iValue !== 'string' ||
+            !/^https?:\/\//i.test(iValue) ||
+            !validateHttpUrl(iValue)
+          ) {
+            logError(key, `src "${iValue}" must be an http(s) URL`);
             return false;
           }
           break;
