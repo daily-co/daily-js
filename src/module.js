@@ -7208,7 +7208,7 @@ function validateConfigPropType(prop, propType) {
 }
 
 function validateSipCallTransfer(
-  { sessionId, toEndPoint, callerId, callerName, useSipRefer },
+  { sessionId, toEndPoint, callerId, callerName, useSipRefer, sipHeaders },
   methodName
 ) {
   if (!(sessionId && toEndPoint)) {
@@ -7249,6 +7249,30 @@ function validateSipCallTransfer(
     }
     if (useSipRefer) {
       throw new Error(`callerName is not supported with sipRefer`);
+    }
+  }
+
+  // header names and values are checked by the server
+  if (sipHeaders !== undefined) {
+    if (
+      sipHeaders === null ||
+      typeof sipHeaders !== 'object' ||
+      Array.isArray(sipHeaders) ||
+      !Object.values(sipHeaders).every((v) => typeof v === 'string')
+    ) {
+      throw new Error(
+        `${methodName}(): sipHeaders must be an object of header names to string values`
+      );
+    }
+    if (!toEndPoint.startsWith('sip:')) {
+      throw new Error(
+        `sipHeaders is only valid when transferring to a SIP endpoint`
+      );
+    }
+    if (toEndPoint.includes('?') && Object.keys(sipHeaders).length > 0) {
+      throw new Error(
+        `${methodName}(): SIP headers were given in both toEndPoint and sipHeaders: put them all in sipHeaders`
+      );
     }
   }
 }
