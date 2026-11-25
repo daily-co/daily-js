@@ -4991,6 +4991,12 @@ testCallQuality() and stopTestCallQuality() instead`);
   async setNetworkTopology(opts) {
     methodNotSupportedInReactNative();
     methodOnlySupportedAfterJoin(this._callState, 'setNetworkTopology()');
+    if (opts?.topology !== 'sfu') {
+      const error =
+        "setNetworkTopology() only accepts { topology: 'sfu' }. To keep calls peer-to-peer while they're small, set the room's enable_adaptive_simulcast property to false and its sfu_switchover property to the largest number of participants that should stay peer-to-peer.";
+      console.error(error);
+      throw { error };
+    }
     return new Promise((resolve, reject) => {
       let k = (msg) => {
         if (msg.error) {
