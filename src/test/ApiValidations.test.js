@@ -374,3 +374,45 @@ describe('validateSipCallTransfer callerName', () => {
     );
   });
 });
+
+describe('validateSipCallTransfer sipHeaders', () => {
+  const validate = Daily.__get__('validateSipCallTransfer');
+  const transfer = (args) => () =>
+    validate(
+      { sessionId: 's', toEndPoint: 'sip:agent@example.com', ...args },
+      'sipRefer'
+    );
+
+  it('accepts sipHeaders for a SIP target', () => {
+    expect(
+      transfer({
+        useSipRefer: true,
+        sipHeaders: { 'User-to-User': '56a390f3;encoding=hex', 'X-Case': '1' },
+      })
+    ).not.toThrow();
+    expect(transfer({ sipHeaders: {} })).not.toThrow();
+  });
+
+  it.each([null, [], 'X-A=1', { 'X-A': 1 }])(
+    'rejects sipHeaders %j',
+    (sipHeaders) => {
+      expect(transfer({ sipHeaders })).toThrow(
+        'sipRefer(): sipHeaders must be an object of header names to string values'
+      );
+    }
+  );
+
+  it('rejects sipHeaders with a PSTN target or with headers in toEndPoint', () => {
+    expect(
+      transfer({ toEndPoint: '+15555550100', sipHeaders: { 'X-A': '1' } })
+    ).toThrow('sipHeaders is only valid when transferring to a SIP endpoint');
+    expect(
+      transfer({
+        toEndPoint: 'sip:agent@example.com?X-A=1',
+        sipHeaders: { 'X-B': '2' },
+      })
+    ).toThrow(
+      'sipRefer(): SIP headers were given in both toEndPoint and sipHeaders'
+    );
+  });
+});

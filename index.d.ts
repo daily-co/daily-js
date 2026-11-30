@@ -2449,6 +2449,8 @@ export interface DailySipCallTransferOptions {
   callerName?: string;
   extension?: string;
   waitBeforeExtensionDialSec?: number;
+  /** SIP headers (User-to-User or X-*) for the transfer target. SIP targets only. */
+  sipHeaders?: Record<string, string>;
 }
 
 export type DTMF_METHOD_SIP_INFO = 'sip-info';
@@ -2468,6 +2470,8 @@ export interface DailySendDtmfOptions {
 export interface DailySipReferOptions {
   sessionId: string;
   toEndPoint: string;
+  /** SIP headers (User-to-User or X-*) carried in the REFER's Refer-To. */
+  sipHeaders?: Record<string, string>;
 }
 
 export interface DailyCall {
