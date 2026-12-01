@@ -2124,7 +2124,7 @@ export interface DailyStreamingAudioOnlyLayoutConfig {
 
 export interface DailyStreamingRawTracksAudioOnlyLayoutConfig {
   preset: 'raw-tracks-audio-only';
-  participants?: DailyStreamingParticipantsConfig;
+  participants?: Pick<DailyStreamingParticipantsConfig, 'audio'>;
 }
 
 export type DailyStreamingPortraitLayoutVariant = 'vertical' | 'inset';
@@ -2601,6 +2601,7 @@ export interface DailyCall {
   updateRecording(options: {
     layout?: DailyStreamingLayoutConfig<'update'>;
     instanceId?: string;
+    type?: 'cloud' | 'cloud-audio-only' | 'raw-tracks';
   }): void;
   stopRecording(options?: { instanceId: string }): void;
   startLiveStreaming(options: DailyLiveStreamingOptions<'start'>): void;

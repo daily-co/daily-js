@@ -243,6 +243,10 @@ export const DAILY_METHOD_UPDATE_SCREENSHARE = 'local-screen-update';
 export const DAILY_METHOD_START_RECORDING = 'local-recording-start';
 export const DAILY_METHOD_UPDATE_RECORDING = 'daily-method-update-recording';
 export const DAILY_METHOD_STOP_RECORDING = 'local-recording-stop';
+// recording `type` values
+export const RECORDING_TYPE_CLOUD = 'cloud';
+export const RECORDING_TYPE_CLOUD_AUDIO_ONLY = 'cloud-audio-only';
+export const RECORDING_TYPE_RAW_TRACKS = 'raw-tracks';
 export const DAILY_METHOD_LOAD_CSS = 'load-css';
 export const DAILY_METHOD_SET_BANDWIDTH = 'set-bandwidth';
 export const DAILY_METHOD_GET_CALC_STATS = 'get-calc-stats';

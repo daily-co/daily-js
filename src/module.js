@@ -258,6 +258,9 @@ import {
   SIP_SERVICE_PROVIDER_DAILY,
   SIP_SERVICE_PROVIDER_SIGNALWIRE,
   SIP_MODE_DIALIN,
+  RECORDING_TYPE_CLOUD,
+  RECORDING_TYPE_CLOUD_AUDIO_ONLY,
+  RECORDING_TYPE_RAW_TRACKS,
 } from './shared-with-pluot-core/CommonIncludes.js';
 import {
   isReactNative,
@@ -3398,11 +3401,24 @@ export default class DailyIframe extends EventEmitter {
     });
   }
 
-  updateRecording({ layout = { preset: 'default' }, instanceId }) {
+  updateRecording({ layout = { preset: 'default' }, instanceId, type }) {
+    if (
+      type &&
+      !(
+        type === RECORDING_TYPE_CLOUD ||
+        type === RECORDING_TYPE_CLOUD_AUDIO_ONLY ||
+        type === RECORDING_TYPE_RAW_TRACKS
+      )
+    ) {
+      throw new Error(
+        `invalid type: ${type}, allowed values '${RECORDING_TYPE_CLOUD}', '${RECORDING_TYPE_CLOUD_AUDIO_ONLY}', or '${RECORDING_TYPE_RAW_TRACKS}'`
+      );
+    }
     this.sendMessageToCallMachine({
       action: DAILY_METHOD_UPDATE_RECORDING,
       layout,
       instanceId,
+      type,
     });
   }
 
