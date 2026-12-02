@@ -258,9 +258,7 @@ import {
   SIP_SERVICE_PROVIDER_DAILY,
   SIP_SERVICE_PROVIDER_SIGNALWIRE,
   SIP_MODE_DIALIN,
-  RECORDING_TYPE_CLOUD,
-  RECORDING_TYPE_CLOUD_AUDIO_ONLY,
-  RECORDING_TYPE_RAW_TRACKS,
+  DAILY_METHOD_UPDATE_RAW_TRACKS_RECORDING,
 } from './shared-with-pluot-core/CommonIncludes.js';
 import {
   isReactNative,
@@ -3401,24 +3399,26 @@ export default class DailyIframe extends EventEmitter {
     });
   }
 
-  updateRecording({ layout = { preset: 'default' }, instanceId, type }) {
-    if (
-      type &&
-      !(
-        type === RECORDING_TYPE_CLOUD ||
-        type === RECORDING_TYPE_CLOUD_AUDIO_ONLY ||
-        type === RECORDING_TYPE_RAW_TRACKS
-      )
-    ) {
-      throw new Error(
-        `invalid type: ${type}, allowed values '${RECORDING_TYPE_CLOUD}', '${RECORDING_TYPE_CLOUD_AUDIO_ONLY}', or '${RECORDING_TYPE_RAW_TRACKS}'`
-      );
-    }
+  updateRecording({ layout = { preset: 'default' }, instanceId }) {
     this.sendMessageToCallMachine({
       action: DAILY_METHOD_UPDATE_RECORDING,
       layout,
       instanceId,
-      type,
+    });
+  }
+
+  updateRawTracksRecording({ participants, instanceId } = {}) {
+    methodOnlySupportedAfterJoin(this._callState, 'updateRawTracksRecording()');
+    validateRawTracksRecordingUpdate(participants, instanceId);
+    return new Promise((resolve, reject) => {
+      this.sendMessageToCallMachine(
+        {
+          action: DAILY_METHOD_UPDATE_RAW_TRACKS_RECORDING,
+          participants,
+          instanceId,
+        },
+        (msg) => (msg.error ? reject(msg.error) : resolve())
+      );
     });
   }
 
@@ -6610,6 +6610,41 @@ function methodNotSupportedInReactNative() {
 function methodOnlySupportedInReactNative() {
   if (!isReactNative()) {
     throw new Error('This daily-js method is only supported in React Native');
+  }
+}
+
+// updateRawTracksRecording() replaces the whole selection: at least one list
+function validateRawTracksRecordingUpdate(participants, instanceId) {
+  const fn = 'updateRawTracksRecording()';
+  if (
+    !participants ||
+    typeof participants !== 'object' ||
+    Array.isArray(participants)
+  ) {
+    throw new Error(`${fn}: participants is required`);
+  }
+  const unknown = Object.keys(participants).find(
+    (k) => k !== 'video' && k !== 'audio'
+  );
+  if (unknown) {
+    throw new Error(`${fn}: participants.${unknown} is not supported`);
+  }
+  if (participants.video === undefined && participants.audio === undefined) {
+    throw new Error(`${fn}: participants must include video or audio`);
+  }
+  for (const kind of ['video', 'audio']) {
+    const list = participants[kind];
+    if (
+      list !== undefined &&
+      !(Array.isArray(list) && list.every((e) => typeof e === 'string'))
+    ) {
+      throw new Error(
+        `${fn}: participants.${kind} must be an array of strings`
+      );
+    }
+  }
+  if (instanceId !== undefined && typeof instanceId !== 'string') {
+    throw new Error(`${fn}: instanceId must be a string`);
   }
 }
 

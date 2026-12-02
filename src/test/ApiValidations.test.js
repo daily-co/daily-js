@@ -416,3 +416,31 @@ describe('validateSipCallTransfer sipHeaders', () => {
     );
   });
 });
+
+describe('validateRawTracksRecordingUpdate', () => {
+  const validate = Daily.__get__('validateRawTracksRecordingUpdate');
+
+  it('accepts one or both lists, an empty list and an instanceId', () => {
+    expect(() => validate({ video: ['a'] })).not.toThrow();
+    expect(() => validate({ audio: ['owners', '*'] })).not.toThrow();
+    expect(() => validate({ video: [], audio: ['a'] }, 'id')).not.toThrow();
+  });
+
+  it('rejects a missing or empty selection, unknown keys and bad lists', () => {
+    expect(() => validate(undefined)).toThrow(/participants is required/);
+    expect(() => validate(['a'])).toThrow(/participants is required/);
+    expect(() => validate({})).toThrow(/must include video or audio/);
+    expect(() => validate({ video: ['a'], sort: 'active' })).toThrow(
+      /participants.sort is not supported/
+    );
+    expect(() => validate({ video: 'a' })).toThrow(
+      /participants.video must be an array of strings/
+    );
+    expect(() => validate({ audio: [1] })).toThrow(
+      /participants.audio must be an array of strings/
+    );
+    expect(() => validate({ video: ['a'] }, 1)).toThrow(
+      /instanceId must be a string/
+    );
+  });
+});
