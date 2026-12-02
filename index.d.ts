@@ -2124,6 +2124,17 @@ export interface DailyStreamingAudioOnlyLayoutConfig {
 
 export interface DailyStreamingRawTracksAudioOnlyLayoutConfig {
   preset: 'raw-tracks-audio-only';
+  participants?: { audio?: string[] };
+}
+
+// raw-tracks participant selection; a missing list means everyone
+export type DailyRawTracksParticipants =
+  | { video: string[]; audio?: string[] }
+  | { video?: string[]; audio: string[] };
+
+export interface DailyRawTracksRecordingUpdateOptions {
+  participants: DailyRawTracksParticipants;
+  instanceId?: string;
 }
 
 export type DailyStreamingPortraitLayoutVariant = 'vertical' | 'inset';
@@ -2601,6 +2612,9 @@ export interface DailyCall {
     layout?: DailyStreamingLayoutConfig<'update'>;
     instanceId?: string;
   }): void;
+  updateRawTracksRecording(
+    options: DailyRawTracksRecordingUpdateOptions
+  ): Promise<void>;
   stopRecording(options?: { instanceId: string }): void;
   startLiveStreaming(options: DailyLiveStreamingOptions<'start'>): void;
   updateLiveStreaming(options: {
