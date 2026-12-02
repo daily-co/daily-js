@@ -2682,7 +2682,7 @@ export interface DailyCall {
     error?: string;
   }>;
   setNetworkTopology(options: {
-    topology: DailyNetworkTopology;
+    topology: 'sfu';
   }): Promise<{ workerId?: string; error?: string }>;
   setPlayNewParticipantSound(sound: boolean | number): void;
   getSidebarView(): Promise<SidebarView>;
