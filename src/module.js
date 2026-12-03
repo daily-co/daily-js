@@ -239,6 +239,9 @@ import {
   DAILY_METHOD_SEND_DTMF,
   DAILY_METHOD_SIP_CALL_TRANSFER,
   DAILY_METHOD_STOP_DIALOUT,
+  DAILY_METHOD_STOP_DIALIN,
+  STOP_DIALIN_SCOPE_CALL,
+  STOP_DIALIN_SCOPE_ENDPOINT,
   DAILY_EVENT_DIALIN_READY,
   DAILY_EVENT_DIALIN_CONNECTED,
   DAILY_EVENT_DIALIN_ERROR,
@@ -4005,6 +4008,7 @@ export default class DailyIframe extends EventEmitter {
     methodOnlySupportedAfterJoin(this._callState, 'stopDialOut()');
 
     return new Promise((resolve, reject) => {
+      validateStopDialOut(args);
       const k = (msg) => {
         if (msg.error) {
           reject(msg.error);
@@ -4016,6 +4020,29 @@ export default class DailyIframe extends EventEmitter {
       this.sendMessageToCallMachine(
         {
           action: DAILY_METHOD_STOP_DIALOUT,
+          ...args,
+        },
+        k
+      );
+    });
+  }
+
+  stopDialIn(args) {
+    methodOnlySupportedAfterJoin(this._callState, 'stopDialIn()');
+
+    return new Promise((resolve, reject) => {
+      validateStopDialIn(args);
+      const k = (msg) => {
+        if (msg.error) {
+          reject(msg.error);
+        } else {
+          resolve();
+        }
+      };
+
+      this.sendMessageToCallMachine(
+        {
+          action: DAILY_METHOD_STOP_DIALIN,
           ...args,
         },
         k
@@ -7309,18 +7336,8 @@ function validateSipCallTransfer(
     }
   }
 
-  // header names and values are checked by the server
   if (sipHeaders !== undefined) {
-    if (
-      sipHeaders === null ||
-      typeof sipHeaders !== 'object' ||
-      Array.isArray(sipHeaders) ||
-      !Object.values(sipHeaders).every((v) => typeof v === 'string')
-    ) {
-      throw new Error(
-        `${methodName}(): sipHeaders must be an object of header names to string values`
-      );
-    }
+    validateSipHeadersShape(sipHeaders, methodName);
     if (!toEndPoint.startsWith('sip:')) {
       throw new Error(
         `sipHeaders is only valid when transferring to a SIP endpoint`
@@ -7331,6 +7348,44 @@ function validateSipCallTransfer(
         `${methodName}(): SIP headers were given in both toEndPoint and sipHeaders: put them all in sipHeaders`
       );
     }
+  }
+}
+
+// header names and values are checked by the server
+function validateSipHeadersShape(sipHeaders, methodName) {
+  if (
+    sipHeaders === null ||
+    typeof sipHeaders !== 'object' ||
+    Array.isArray(sipHeaders) ||
+    !Object.values(sipHeaders).every((v) => typeof v === 'string')
+  ) {
+    throw new Error(
+      `${methodName}(): sipHeaders must be an object of header names to string values`
+    );
+  }
+}
+
+function validateStopDialOut({ sipHeaders } = {}) {
+  if (sipHeaders !== undefined) {
+    validateSipHeadersShape(sipHeaders, 'stopDialOut');
+  }
+}
+
+function validateStopDialIn({ sessionId, scope, sipHeaders } = {}) {
+  if (typeof sessionId !== 'string' || !sessionId) {
+    throw new Error(`stopDialIn() requires a sessionId string`);
+  }
+  if (
+    scope !== undefined &&
+    scope !== STOP_DIALIN_SCOPE_CALL &&
+    scope !== STOP_DIALIN_SCOPE_ENDPOINT
+  ) {
+    throw new Error(
+      `stopDialIn(): scope must be '${STOP_DIALIN_SCOPE_CALL}' or '${STOP_DIALIN_SCOPE_ENDPOINT}'`
+    );
+  }
+  if (sipHeaders !== undefined) {
+    validateSipHeadersShape(sipHeaders, 'stopDialIn');
   }
 }
 

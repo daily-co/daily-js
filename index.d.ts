@@ -2476,6 +2476,20 @@ export interface DailySipCallTransferOptions {
   sipHeaders?: Record<string, string>;
 }
 
+export interface DailyStopDialOutOptions {
+  sessionId: string;
+  /** SIP headers (User-to-User or X-*) for the BYE that ends the call. Not on phone calls. */
+  sipHeaders?: Record<string, string>;
+}
+
+export interface DailyStopDialInOptions {
+  sessionId: string;
+  /** 'call' (default) hangs up the connected caller; 'endpoint' stops the dial-in session. */
+  scope?: 'call' | 'endpoint';
+  /** SIP headers (User-to-User or X-*) for the BYE to the caller. Not on phone calls. */
+  sipHeaders?: Record<string, string>;
+}
+
 export type DTMF_METHOD_SIP_INFO = 'sip-info';
 export type DTMF_METHOD_TELEPHONE_EVENT = 'telephone-event';
 export type DTMF_METHOD_AUTO = 'auto';
@@ -2735,7 +2749,8 @@ export interface DailyCall {
   startDialIn(
     options: DailyStartDialinOptions
   ): Promise<{ session?: DailyDialInSession }>;
-  stopDialOut(options: { sessionId: string }): Promise<void>;
+  stopDialOut(options: DailyStopDialOutOptions): Promise<void>;
+  stopDialIn(options: DailyStopDialInOptions): Promise<void>;
   sendDTMF(options: DailySendDtmfOptions): Promise<void>;
   sipCallTransfer(options: DailySipCallTransferOptions): Promise<void>;
   sipRefer(options: DailySipReferOptions): Promise<void>;
