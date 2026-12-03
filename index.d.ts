@@ -1793,6 +1793,8 @@ export interface DailyEventObjectSidebarViewChanged
 
 export interface DailyEventObjectDialinReady extends DailyEventObjectBase {
   action: Extract<DailyEvent, 'dialin-ready'>;
+  /** The dial-in session, for stopDialIn(). */
+  sessionId?: string;
   sipEndpoint: string;
   provider: DailySipServiceProvider;
 }
@@ -1832,6 +1834,11 @@ export interface DailyEventObjectDialinStopped extends DailyEventObjectBase {
   sessionId: string;
   userId?: string;
   sipHeaders?: Record<string, any>;
+  /**
+   * User-to-User, X-* and Reason headers of the BYE the caller sent, when the caller hung up.
+   * SignalWire passes only Reason.
+   */
+  sipByeHeaders?: Record<string, string>;
   sipFrom?: string;
   sipEndpoint?: string;
   actionTraceId?: string;
@@ -1909,6 +1916,11 @@ export interface DailyEventObjectDialOutStopped extends DailyEventObjectBase {
   // Top level like the event's other fields; dialout-error keeps the pair in details.
   sipStatusCode?: number;
   sipReasonPhrase?: string;
+  /**
+   * User-to-User, X-* and Reason headers of the BYE the callee sent, when the callee hung up.
+   * SignalWire passes only Reason.
+   */
+  sipByeHeaders?: Record<string, string>;
 }
 
 export interface DailyEventObjectDialOutWarning extends DailyEventObjectBase {
