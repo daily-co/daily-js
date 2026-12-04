@@ -1836,7 +1836,6 @@ export interface DailyEventObjectDialinStopped extends DailyEventObjectBase {
   sipHeaders?: Record<string, any>;
   /**
    * User-to-User, X-* and Reason headers of the BYE the caller sent, when the caller hung up.
-   * SignalWire passes only Reason.
    */
   sipByeHeaders?: Record<string, string>;
   sipFrom?: string;
@@ -1918,7 +1917,6 @@ export interface DailyEventObjectDialOutStopped extends DailyEventObjectBase {
   sipReasonPhrase?: string;
   /**
    * User-to-User, X-* and Reason headers of the BYE the callee sent, when the callee hung up.
-   * SignalWire passes only Reason.
    */
   sipByeHeaders?: Record<string, string>;
 }
