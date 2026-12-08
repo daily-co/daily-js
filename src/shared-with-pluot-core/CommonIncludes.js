@@ -400,6 +400,10 @@ export const DAILY_METHOD_START_DIALIN = 'dialin-start';
 export const DAILY_METHOD_SEND_DTMF = 'send-dtmf';
 export const DAILY_METHOD_SIP_CALL_TRANSFER = 'sip-call-transfer';
 export const DAILY_METHOD_STOP_DIALOUT = 'dialout-stop';
+export const DAILY_METHOD_STOP_DIALIN = 'dialin-stop';
+// stopDialIn() scopes: hang up the connected call, or stop the whole dial-in endpoint
+export const STOP_DIALIN_SCOPE_CALL = 'call';
+export const STOP_DIALIN_SCOPE_ENDPOINT = 'endpoint';
 export const DAILY_EVENT_DIALIN_READY = 'dialin-ready';
 export const DAILY_EVENT_DIALIN_CONNECTED = 'dialin-connected';
 export const DAILY_EVENT_DIALIN_ERROR = 'dialin-error';
