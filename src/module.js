@@ -239,6 +239,9 @@ import {
   DAILY_METHOD_SEND_DTMF,
   DAILY_METHOD_SIP_CALL_TRANSFER,
   DAILY_METHOD_STOP_DIALOUT,
+  DAILY_METHOD_STOP_DIALIN,
+  STOP_DIALIN_SCOPE_CALL,
+  STOP_DIALIN_SCOPE_ENDPOINT,
   DAILY_EVENT_DIALIN_READY,
   DAILY_EVENT_DIALIN_CONNECTED,
   DAILY_EVENT_DIALIN_ERROR,
@@ -258,6 +261,7 @@ import {
   SIP_SERVICE_PROVIDER_DAILY,
   SIP_SERVICE_PROVIDER_SIGNALWIRE,
   SIP_MODE_DIALIN,
+  DAILY_METHOD_UPDATE_RAW_TRACKS_RECORDING,
 } from './shared-with-pluot-core/CommonIncludes.js';
 import {
   isReactNative,
@@ -3406,6 +3410,21 @@ export default class DailyIframe extends EventEmitter {
     });
   }
 
+  updateRawTracksRecording({ participants, instanceId } = {}) {
+    methodOnlySupportedAfterJoin(this._callState, 'updateRawTracksRecording()');
+    validateRawTracksRecordingUpdate(participants, instanceId);
+    return new Promise((resolve, reject) => {
+      this.sendMessageToCallMachine(
+        {
+          action: DAILY_METHOD_UPDATE_RAW_TRACKS_RECORDING,
+          participants,
+          instanceId,
+        },
+        (msg) => (msg.error ? reject(msg.error) : resolve())
+      );
+    });
+  }
+
   stopRecording(args = {}) {
     this.sendMessageToCallMachine({
       action: DAILY_METHOD_STOP_RECORDING,
@@ -3989,6 +4008,7 @@ export default class DailyIframe extends EventEmitter {
     methodOnlySupportedAfterJoin(this._callState, 'stopDialOut()');
 
     return new Promise((resolve, reject) => {
+      validateStopDialOut(args);
       const k = (msg) => {
         if (msg.error) {
           reject(msg.error);
@@ -4000,6 +4020,29 @@ export default class DailyIframe extends EventEmitter {
       this.sendMessageToCallMachine(
         {
           action: DAILY_METHOD_STOP_DIALOUT,
+          ...args,
+        },
+        k
+      );
+    });
+  }
+
+  stopDialIn(args) {
+    methodOnlySupportedAfterJoin(this._callState, 'stopDialIn()');
+
+    return new Promise((resolve, reject) => {
+      validateStopDialIn(args);
+      const k = (msg) => {
+        if (msg.error) {
+          reject(msg.error);
+        } else {
+          resolve();
+        }
+      };
+
+      this.sendMessageToCallMachine(
+        {
+          action: DAILY_METHOD_STOP_DIALIN,
           ...args,
         },
         k
@@ -4991,6 +5034,12 @@ testCallQuality() and stopTestCallQuality() instead`);
   async setNetworkTopology(opts) {
     methodNotSupportedInReactNative();
     methodOnlySupportedAfterJoin(this._callState, 'setNetworkTopology()');
+    if (opts?.topology !== 'sfu') {
+      const error =
+        "setNetworkTopology() only accepts { topology: 'sfu' }. To keep calls peer-to-peer while they're small, set the room's enable_adaptive_simulcast property to false and its sfu_switchover property to the largest number of participants that should stay peer-to-peer.";
+      console.error(error);
+      throw { error };
+    }
     return new Promise((resolve, reject) => {
       let k = (msg) => {
         if (msg.error) {
@@ -6597,6 +6646,41 @@ function methodOnlySupportedInReactNative() {
   }
 }
 
+// updateRawTracksRecording() replaces the whole selection: at least one list
+function validateRawTracksRecordingUpdate(participants, instanceId) {
+  const fn = 'updateRawTracksRecording()';
+  if (
+    !participants ||
+    typeof participants !== 'object' ||
+    Array.isArray(participants)
+  ) {
+    throw new Error(`${fn}: participants is required`);
+  }
+  const unknown = Object.keys(participants).find(
+    (k) => k !== 'video' && k !== 'audio'
+  );
+  if (unknown) {
+    throw new Error(`${fn}: participants.${unknown} is not supported`);
+  }
+  if (participants.video === undefined && participants.audio === undefined) {
+    throw new Error(`${fn}: participants must include video or audio`);
+  }
+  for (const kind of ['video', 'audio']) {
+    const list = participants[kind];
+    if (
+      list !== undefined &&
+      !(Array.isArray(list) && list.every((e) => typeof e === 'string'))
+    ) {
+      throw new Error(
+        `${fn}: participants.${kind} must be an array of strings`
+      );
+    }
+  }
+  if (instanceId !== undefined && typeof instanceId !== 'string') {
+    throw new Error(`${fn}: instanceId must be a string`);
+  }
+}
+
 function validateSessionDataUpdate(data, mergeStrategy) {
   // the SessionDataUpdate constructor validates everything and will
   // throw the errors necessary if things don't check out
@@ -7114,8 +7198,14 @@ function validateCustomIntegrations(integrations) {
             logError(key, `cannot have both src and srcdoc`);
             return false;
           }
-          if (!validateHttpUrl(iValue)) {
-            logError(key, `src "${iValue}" is not a valid URL`);
+          // Prebuilt drops integrations whose src is not http(s), so reject
+          // them here where the caller can see the error.
+          if (
+            typeof iValue !== 'string' ||
+            !/^https?:\/\//i.test(iValue) ||
+            !validateHttpUrl(iValue)
+          ) {
+            logError(key, `src "${iValue}" must be an http(s) URL`);
             return false;
           }
           break;
@@ -7202,7 +7292,7 @@ function validateConfigPropType(prop, propType) {
 }
 
 function validateSipCallTransfer(
-  { sessionId, toEndPoint, callerId, callerName, useSipRefer },
+  { sessionId, toEndPoint, callerId, callerName, useSipRefer, sipHeaders },
   methodName
 ) {
   if (!(sessionId && toEndPoint)) {
@@ -7244,6 +7334,58 @@ function validateSipCallTransfer(
     if (useSipRefer) {
       throw new Error(`callerName is not supported with sipRefer`);
     }
+  }
+
+  if (sipHeaders !== undefined) {
+    validateSipHeadersShape(sipHeaders, methodName);
+    if (!toEndPoint.startsWith('sip:')) {
+      throw new Error(
+        `sipHeaders is only valid when transferring to a SIP endpoint`
+      );
+    }
+    if (toEndPoint.includes('?') && Object.keys(sipHeaders).length > 0) {
+      throw new Error(
+        `${methodName}(): SIP headers were given in both toEndPoint and sipHeaders: put them all in sipHeaders`
+      );
+    }
+  }
+}
+
+// header names and values are checked by the server
+function validateSipHeadersShape(sipHeaders, methodName) {
+  if (
+    sipHeaders === null ||
+    typeof sipHeaders !== 'object' ||
+    Array.isArray(sipHeaders) ||
+    !Object.values(sipHeaders).every((v) => typeof v === 'string')
+  ) {
+    throw new Error(
+      `${methodName}(): sipHeaders must be an object of header names to string values`
+    );
+  }
+}
+
+function validateStopDialOut({ sipHeaders } = {}) {
+  if (sipHeaders !== undefined) {
+    validateSipHeadersShape(sipHeaders, 'stopDialOut');
+  }
+}
+
+function validateStopDialIn({ sessionId, scope, sipHeaders } = {}) {
+  if (typeof sessionId !== 'string' || !sessionId) {
+    throw new Error(`stopDialIn() requires a sessionId string`);
+  }
+  if (
+    scope !== undefined &&
+    scope !== STOP_DIALIN_SCOPE_CALL &&
+    scope !== STOP_DIALIN_SCOPE_ENDPOINT
+  ) {
+    throw new Error(
+      `stopDialIn(): scope must be '${STOP_DIALIN_SCOPE_CALL}' or '${STOP_DIALIN_SCOPE_ENDPOINT}'`
+    );
+  }
+  if (sipHeaders !== undefined) {
+    validateSipHeadersShape(sipHeaders, 'stopDialIn');
   }
 }
 

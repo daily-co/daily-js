@@ -243,6 +243,8 @@ export const DAILY_METHOD_UPDATE_SCREENSHARE = 'local-screen-update';
 export const DAILY_METHOD_START_RECORDING = 'local-recording-start';
 export const DAILY_METHOD_UPDATE_RECORDING = 'daily-method-update-recording';
 export const DAILY_METHOD_STOP_RECORDING = 'local-recording-stop';
+export const DAILY_METHOD_UPDATE_RAW_TRACKS_RECORDING =
+  'daily-method-update-raw-tracks-recording';
 export const DAILY_METHOD_LOAD_CSS = 'load-css';
 export const DAILY_METHOD_SET_BANDWIDTH = 'set-bandwidth';
 export const DAILY_METHOD_GET_CALC_STATS = 'get-calc-stats';
@@ -398,6 +400,10 @@ export const DAILY_METHOD_START_DIALIN = 'dialin-start';
 export const DAILY_METHOD_SEND_DTMF = 'send-dtmf';
 export const DAILY_METHOD_SIP_CALL_TRANSFER = 'sip-call-transfer';
 export const DAILY_METHOD_STOP_DIALOUT = 'dialout-stop';
+export const DAILY_METHOD_STOP_DIALIN = 'dialin-stop';
+// stopDialIn() scopes: hang up the connected call, or stop the whole dial-in endpoint
+export const STOP_DIALIN_SCOPE_CALL = 'call';
+export const STOP_DIALIN_SCOPE_ENDPOINT = 'endpoint';
 export const DAILY_EVENT_DIALIN_READY = 'dialin-ready';
 export const DAILY_EVENT_DIALIN_CONNECTED = 'dialin-connected';
 export const DAILY_EVENT_DIALIN_ERROR = 'dialin-error';

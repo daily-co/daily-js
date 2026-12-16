@@ -63,8 +63,13 @@ export default class WebMessageChannel extends ScriptMessageChannel {
       // NOTE: It's tempting to change the default of the callClientId check
       //       to false. Sure seems like it should be, but I'm too timid, so
       //       for now just throw out any message with callFrameId.
+      // daily-js always runs in the same window as the call machine it drives
+      // (in embedded Prebuilt, driver messages are re-posted from this window
+      // by IframeDriverProvider), so anything from another window, e.g. a
+      // popup's opener, is forged.
       if (
         !(
+          evt.source === window &&
           evt.data &&
           evt.data.what === IFRAME_MESSAGE_MARKER &&
           evt.data.action &&

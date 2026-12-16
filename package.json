@@ -2,7 +2,7 @@
   "name": "@daily-co/daily-js",
   "private": true,
   "//": "^ COMMENT OUT 'private: true' BEFORE RUNNING NPM PUBLISH",
-  "version": "0.95.0",
+  "version": "0.96.0-internal.14",
   "license": "BSD-2-Clause",
   "engines": {
     "node": ">=22.14.0"
@@ -48,12 +48,12 @@
     "@rollup/plugin-replace": "^5.0.7",
     "@rollup/plugin-terser": "^1.0.0",
     "@semantic-release/git": "^10.0.1",
-    "babel-jest": "30.3.0",
+    "babel-jest": "30.5.2",
     "babel-loader": "^8.4.1",
     "babel-plugin-rewire": "^1.2.0",
     "conventional-changelog-conventionalcommits": "^5.0.0",
     "dotenv": "^16.5.0",
-    "jest": "30.3.0",
+    "jest": "30.5.2",
     "prettier": "^2.5.1",
     "rollup": "^3.29.5",
     "semantic-release": "^25.0.3",
@@ -63,7 +63,26 @@
     "webpack-dev-server": "^5.2.5"
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "websocket-driver": "^0.8.3",
+    "@jest/reporters@^30.0.0": {
+      "glob": "^14.0.9"
+    },
+    "jest-config@^30.0.0": {
+      "glob": "^14.0.9"
+    },
+    "jest-runtime@^30.0.0": {
+      "glob": "^14.0.9"
+    },
+    "babel-plugin-istanbul@^8.0.0": {
+      "test-exclude": {
+        "glob": "^14.0.9",
+        "minimatch": "^11.0.8"
+      }
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   },
   "dependencies": {
     "@babel/runtime": "^7.12.5",

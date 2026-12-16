@@ -374,3 +374,73 @@ describe('validateSipCallTransfer callerName', () => {
     );
   });
 });
+
+describe('validateSipCallTransfer sipHeaders', () => {
+  const validate = Daily.__get__('validateSipCallTransfer');
+  const transfer = (args) => () =>
+    validate(
+      { sessionId: 's', toEndPoint: 'sip:agent@example.com', ...args },
+      'sipRefer'
+    );
+
+  it('accepts sipHeaders for a SIP target', () => {
+    expect(
+      transfer({
+        useSipRefer: true,
+        sipHeaders: { 'User-to-User': '56a390f3;encoding=hex', 'X-Case': '1' },
+      })
+    ).not.toThrow();
+    expect(transfer({ sipHeaders: {} })).not.toThrow();
+  });
+
+  it.each([null, [], 'X-A=1', { 'X-A': 1 }])(
+    'rejects sipHeaders %j',
+    (sipHeaders) => {
+      expect(transfer({ sipHeaders })).toThrow(
+        'sipRefer(): sipHeaders must be an object of header names to string values'
+      );
+    }
+  );
+
+  it('rejects sipHeaders with a PSTN target or with headers in toEndPoint', () => {
+    expect(
+      transfer({ toEndPoint: '+15555550100', sipHeaders: { 'X-A': '1' } })
+    ).toThrow('sipHeaders is only valid when transferring to a SIP endpoint');
+    expect(
+      transfer({
+        toEndPoint: 'sip:agent@example.com?X-A=1',
+        sipHeaders: { 'X-B': '2' },
+      })
+    ).toThrow(
+      'sipRefer(): SIP headers were given in both toEndPoint and sipHeaders'
+    );
+  });
+});
+
+describe('validateRawTracksRecordingUpdate', () => {
+  const validate = Daily.__get__('validateRawTracksRecordingUpdate');
+
+  it('accepts one or both lists, an empty list and an instanceId', () => {
+    expect(() => validate({ video: ['a'] })).not.toThrow();
+    expect(() => validate({ audio: ['owners', '*'] })).not.toThrow();
+    expect(() => validate({ video: [], audio: ['a'] }, 'id')).not.toThrow();
+  });
+
+  it('rejects a missing or empty selection, unknown keys and bad lists', () => {
+    expect(() => validate(undefined)).toThrow(/participants is required/);
+    expect(() => validate(['a'])).toThrow(/participants is required/);
+    expect(() => validate({})).toThrow(/must include video or audio/);
+    expect(() => validate({ video: ['a'], sort: 'active' })).toThrow(
+      /participants.sort is not supported/
+    );
+    expect(() => validate({ video: 'a' })).toThrow(
+      /participants.video must be an array of strings/
+    );
+    expect(() => validate({ audio: [1] })).toThrow(
+      /participants.audio must be an array of strings/
+    );
+    expect(() => validate({ video: ['a'] }, 1)).toThrow(
+      /instanceId must be a string/
+    );
+  });
+});

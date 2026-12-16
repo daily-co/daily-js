@@ -1793,6 +1793,8 @@ export interface DailyEventObjectSidebarViewChanged
 
 export interface DailyEventObjectDialinReady extends DailyEventObjectBase {
   action: Extract<DailyEvent, 'dialin-ready'>;
+  /** The dial-in session, for stopDialIn(). */
+  sessionId?: string;
   sipEndpoint: string;
   provider: DailySipServiceProvider;
 }
@@ -1832,6 +1834,10 @@ export interface DailyEventObjectDialinStopped extends DailyEventObjectBase {
   sessionId: string;
   userId?: string;
   sipHeaders?: Record<string, any>;
+  /**
+   * User-to-User, X-* and Reason headers of the BYE the caller sent, when the caller hung up.
+   */
+  sipByeHeaders?: Record<string, string>;
   sipFrom?: string;
   sipEndpoint?: string;
   actionTraceId?: string;
@@ -1909,6 +1915,10 @@ export interface DailyEventObjectDialOutStopped extends DailyEventObjectBase {
   // Top level like the event's other fields; dialout-error keeps the pair in details.
   sipStatusCode?: number;
   sipReasonPhrase?: string;
+  /**
+   * User-to-User, X-* and Reason headers of the BYE the callee sent, when the callee hung up.
+   */
+  sipByeHeaders?: Record<string, string>;
 }
 
 export interface DailyEventObjectDialOutWarning extends DailyEventObjectBase {
@@ -2124,6 +2134,17 @@ export interface DailyStreamingAudioOnlyLayoutConfig {
 
 export interface DailyStreamingRawTracksAudioOnlyLayoutConfig {
   preset: 'raw-tracks-audio-only';
+  participants?: { audio?: string[] };
+}
+
+// raw-tracks participant selection; a missing list means everyone
+export type DailyRawTracksParticipants =
+  | { video: string[]; audio?: string[] }
+  | { video?: string[]; audio: string[] };
+
+export interface DailyRawTracksRecordingUpdateOptions {
+  participants: DailyRawTracksParticipants;
+  instanceId?: string;
 }
 
 export type DailyStreamingPortraitLayoutVariant = 'vertical' | 'inset';
@@ -2449,6 +2470,22 @@ export interface DailySipCallTransferOptions {
   callerName?: string;
   extension?: string;
   waitBeforeExtensionDialSec?: number;
+  /** SIP headers (User-to-User or X-*) for the transfer target. SIP targets only. */
+  sipHeaders?: Record<string, string>;
+}
+
+export interface DailyStopDialOutOptions {
+  sessionId: string;
+  /** SIP headers (User-to-User or X-*) for the BYE that ends the call. Not on phone calls. */
+  sipHeaders?: Record<string, string>;
+}
+
+export interface DailyStopDialInOptions {
+  sessionId: string;
+  /** 'call' (default) hangs up the connected caller; 'endpoint' stops the dial-in session. */
+  scope?: 'call' | 'endpoint';
+  /** SIP headers (User-to-User or X-*) for the BYE to the caller. Not on phone calls. */
+  sipHeaders?: Record<string, string>;
 }
 
 export type DTMF_METHOD_SIP_INFO = 'sip-info';
@@ -2468,6 +2505,8 @@ export interface DailySendDtmfOptions {
 export interface DailySipReferOptions {
   sessionId: string;
   toEndPoint: string;
+  /** SIP headers (User-to-User or X-*) carried in the REFER's Refer-To. */
+  sipHeaders?: Record<string, string>;
 }
 
 export interface DailyCall {
@@ -2597,6 +2636,9 @@ export interface DailyCall {
     layout?: DailyStreamingLayoutConfig<'update'>;
     instanceId?: string;
   }): void;
+  updateRawTracksRecording(
+    options: DailyRawTracksRecordingUpdateOptions
+  ): Promise<void>;
   stopRecording(options?: { instanceId: string }): void;
   startLiveStreaming(options: DailyLiveStreamingOptions<'start'>): void;
   updateLiveStreaming(options: {
@@ -2678,7 +2720,7 @@ export interface DailyCall {
     error?: string;
   }>;
   setNetworkTopology(options: {
-    topology: DailyNetworkTopology;
+    topology: 'sfu';
   }): Promise<{ workerId?: string; error?: string }>;
   setPlayNewParticipantSound(sound: boolean | number): void;
   getSidebarView(): Promise<SidebarView>;
@@ -2705,7 +2747,8 @@ export interface DailyCall {
   startDialIn(
     options: DailyStartDialinOptions
   ): Promise<{ session?: DailyDialInSession }>;
-  stopDialOut(options: { sessionId: string }): Promise<void>;
+  stopDialOut(options: DailyStopDialOutOptions): Promise<void>;
+  stopDialIn(options: DailyStopDialInOptions): Promise<void>;
   sendDTMF(options: DailySendDtmfOptions): Promise<void>;
   sipCallTransfer(options: DailySipCallTransferOptions): Promise<void>;
   sipRefer(options: DailySipReferOptions): Promise<void>;
